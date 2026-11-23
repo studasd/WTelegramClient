@@ -1813,7 +1813,7 @@ namespace TL
 		public override int ReactionsLimit => reactions_limit;
 	}
 	/// <summary><para>See <a href="https://corefork.telegram.org/constructor/communityFull"/></para></summary>
-	[TLDef(0xCBB7A507)]
+	[TLDef(0x706702FB)]
 	public sealed partial class CommunityFull : ChatFullBase
 	{
 		public Flags flags;
@@ -1821,6 +1821,7 @@ namespace TL
 		public string about;
 		public PhotoBase chat_photo;
 		public CommunityPeer[] linked_peers;
+		[IfFlag(3)] public PeerNotifySettings notify_settings;
 		[IfFlag(1)] public int admins_count;
 		[IfFlag(2)] public int kicked_count;
 		[IfFlag(0)] public int peer_link_requests_pending;
@@ -1830,11 +1831,13 @@ namespace TL
 			has_peer_link_requests_pending = 0x1,
 			has_admins_count = 0x2,
 			has_kicked_count = 0x4,
+			has_notify_settings = 0x8,
 		}
 
 		public override long ID => id;
 		public override string About => about;
 		public override PhotoBase ChatPhoto => chat_photo;
+		public override PeerNotifySettings NotifySettings => notify_settings;
 	}
 
 	/// <summary>Details of a group member.		<para>See <a href="https://corefork.telegram.org/type/ChatParticipant"/></para>		<para>Derived classes: <see cref="ChatParticipant"/>, <see cref="ChatParticipantCreator"/>, <see cref="ChatParticipantAdmin"/></para></summary>
@@ -3648,7 +3651,7 @@ namespace TL
 		public long community_id;
 	}
 	/// <summary><para>See <a href="https://corefork.telegram.org/constructor/messageActionGramTransfer"/></para></summary>
-	[TLDef(0x9329EA33)]
+	[TLDef(0x34F87469)]
 	public sealed partial class MessageActionGramTransfer : MessageAction
 	{
 		public Flags flags;
@@ -3656,11 +3659,13 @@ namespace TL
 		public string peer_address;
 		public string transaction_id;
 		[IfFlag(0)] public string comment;
+		[IfFlag(2)] public string onramp_provider_name;
 
 		[Flags] public enum Flags : uint
 		{
 			has_comment = 0x1,
 			comment_encrypted = 0x2,
+			has_onramp_provider_name = 0x4,
 		}
 	}
 	/// <summary><para>See <a href="https://corefork.telegram.org/constructor/messageActionWalletTonConnectRequest"/></para></summary>
@@ -3686,6 +3691,39 @@ namespace TL
 	/// <summary><para>See <a href="https://corefork.telegram.org/constructor/messageActionNoPaidMessagesTokenUsed"/></para></summary>
 	[TLDef(0xC1D2F1C6)]
 	public sealed partial class MessageActionNoPaidMessagesTokenUsed : MessageAction { }
+	/// <summary><para>See <a href="https://corefork.telegram.org/constructor/messageActionStarGiftOnchainOffer"/></para></summary>
+	[TLDef(0x444A6568)]
+	public sealed partial class MessageActionStarGiftOnchainOffer : MessageAction
+	{
+		public Flags flags;
+		public long offer_id;
+		public StarGiftBase gift;
+		public long amount;
+		public int fee_bps;
+		public DateTime expires_at;
+		public string offer_address;
+		[IfFlag(4)] public long buyer_refund;
+		[IfFlag(5)] public long fine;
+
+		[Flags] public enum Flags : uint
+		{
+			accepted = 0x1,
+			declined = 0x2,
+			cancelled = 0x4,
+			expired = 0x8,
+			has_buyer_refund = 0x10,
+			has_fine = 0x20,
+			settled = 0x40,
+			buyer = 0x80,
+			cancelling = 0x100,
+		}
+	}
+	/// <summary><para>See <a href="https://corefork.telegram.org/constructor/messageActionBotInvite"/></para></summary>
+	[TLDef(0xE509B17B)]
+	public sealed partial class MessageActionBotInvite : MessageAction
+	{
+		public long inviter_id;
+	}
 
 	/// <summary>Chat info.		<para>See <a href="https://corefork.telegram.org/type/Dialog"/></para>		<para>Derived classes: <see cref="Dialog"/>, <see cref="DialogFolder"/></para></summary>
 	public abstract partial class DialogBase : IObject
@@ -4184,7 +4222,7 @@ namespace TL
 	}
 
 	/// <summary>List of actions that are possible when interacting with this user, to be shown as suggested actions in the <a href="https://corefork.telegram.org/api/action-bar">chat action bar »</a>, see <a href="https://corefork.telegram.org/api/action-bar">here »</a> for more info.		<para>See <a href="https://corefork.telegram.org/constructor/peerSettings"/></para></summary>
-	[TLDef(0xF47741F7)]
+	[TLDef(0x2441C84B)]
 	public sealed partial class PeerSettings : IObject
 	{
 		/// <summary>Extra bits of information, use <c>flags.HasFlag(...)</c> to test for those</summary>
@@ -4209,6 +4247,8 @@ namespace TL
 		[IfFlag(17)] public DateTime name_change_date;
 		/// <summary>When was the user's photo last changed.</summary>
 		[IfFlag(18)] public DateTime photo_change_date;
+		[IfFlag(19)] public long bot_inviter_id;
+		[IfFlag(20)] public long bot_owner_id;
 
 		[Flags] public enum Flags : uint
 		{
@@ -4250,6 +4290,10 @@ namespace TL
 			has_name_change_date = 0x20000,
 			/// <summary>Field <see cref="photo_change_date"/> has a value</summary>
 			has_photo_change_date = 0x40000,
+			/// <summary>Field <see cref="bot_inviter_id"/> has a value</summary>
+			has_bot_inviter_id = 0x80000,
+			/// <summary>Field <see cref="bot_owner_id"/> has a value</summary>
+			has_bot_owner_id = 0x100000,
 		}
 	}
 
@@ -4634,6 +4678,7 @@ namespace TL
 	/// <summary>Object contains a list of chats with messages and auxiliary data.		<para>See <a href="https://corefork.telegram.org/type/messages.Dialogs"/></para>		<para>Derived classes: <see cref="Messages_Dialogs"/>, <see cref="Messages_DialogsSlice"/>, <see cref="Messages_DialogsNotModified"/></para></summary>
 	public abstract partial class Messages_DialogsBase : IObject, IPeerResolver
 	{
+		public virtual ForumTopicBase[] Topics => default;
 		/// <summary>List of chats</summary>
 		public virtual DialogBase[] Dialogs => default;
 		/// <summary>List of last messages from each chat</summary>
@@ -4642,9 +4687,11 @@ namespace TL
 		public abstract IPeerInfo UserOrChat(Peer peer);
 	}
 	/// <summary>Full list of chats with messages and auxiliary data.		<para>See <a href="https://corefork.telegram.org/constructor/messages.dialogs"/></para></summary>
-	[TLDef(0x15BA6C40)]
-	public partial class Messages_Dialogs : Messages_DialogsBase, IPeerResolver
+	[TLDef(0x2DFDD993)]
+	public sealed partial class Messages_Dialogs : Messages_DialogsBase, IPeerResolver
 	{
+		public Flags flags;
+		[IfFlag(0)] public ForumTopicBase[] topics;
 		/// <summary>List of chats</summary>
 		public DialogBase[] dialogs;
 		/// <summary>List of last messages from each chat</summary>
@@ -4654,6 +4701,13 @@ namespace TL
 		/// <summary>List of users mentioned in messages and groups</summary>
 		public Dictionary<long, User> users;
 
+		[Flags] public enum Flags : uint
+		{
+			/// <summary>Field <see cref="topics"/> has a value</summary>
+			has_topics = 0x1,
+		}
+
+		public override ForumTopicBase[] Topics => topics;
 		/// <summary>List of chats</summary>
 		public override DialogBase[] Dialogs => dialogs;
 		/// <summary>List of last messages from each chat</summary>
@@ -4662,11 +4716,35 @@ namespace TL
 		public override IPeerInfo UserOrChat(Peer peer) => peer?.UserOrChat(users, chats);
 	}
 	/// <summary>Incomplete list of dialogs with messages and auxiliary data.		<para>See <a href="https://corefork.telegram.org/constructor/messages.dialogsSlice"/></para></summary>
-	[TLDef(0x71E094F3)]
-	public sealed partial class Messages_DialogsSlice : Messages_Dialogs, IPeerResolver
+	[TLDef(0xD1747044)]
+	public sealed partial class Messages_DialogsSlice : Messages_DialogsBase, IPeerResolver
 	{
+		public Flags flags;
 		/// <summary>Total number of dialogs</summary>
 		public int count;
+		[IfFlag(0)] public ForumTopicBase[] topics;
+		/// <summary>List of dialogs</summary>
+		public DialogBase[] dialogs;
+		/// <summary>List of last messages from dialogs</summary>
+		public MessageBase[] messages;
+		/// <summary>List of chats mentioned in dialogs</summary>
+		public Dictionary<long, ChatBase> chats;
+		/// <summary>List of users mentioned in messages and chats</summary>
+		public Dictionary<long, User> users;
+
+		[Flags] public enum Flags : uint
+		{
+			/// <summary>Field <see cref="topics"/> has a value</summary>
+			has_topics = 0x1,
+		}
+
+		public override ForumTopicBase[] Topics => topics;
+		/// <summary>List of dialogs</summary>
+		public override DialogBase[] Dialogs => dialogs;
+		/// <summary>List of last messages from dialogs</summary>
+		public override MessageBase[] Messages => messages;
+		/// <summary>returns a <see cref="User"/> or <see cref="ChatBase"/> for the given Peer</summary>
+		public override IPeerInfo UserOrChat(Peer peer) => peer?.UserOrChat(users, chats);
 	}
 	/// <summary>Dialogs haven't changed		<para>See <a href="https://corefork.telegram.org/constructor/messages.dialogsNotModified"/></para></summary>
 	[TLDef(0xF0E3E596)]
@@ -5207,7 +5285,7 @@ namespace TL
 		public override void SetPTS(int new_pts, int new_pts_count) => (pts, pts_count) = (new_pts, new_pts_count);
 	}
 	/// <summary>There are new updates in the specified channel, the client must fetch them manually by invoking <see cref="SchemaExtensions.Updates_GetChannelDifference">Updates_GetChannelDifference</see> as specified in the <a href="https://corefork.telegram.org/api/updates">documentation »</a>.		<para>See <a href="https://corefork.telegram.org/constructor/updateChannelTooLong"/></para></summary>
-	[TLDef(0x108D941F)]
+	[TLDef(0x0F4E4E5A)]
 	public sealed partial class UpdateChannelTooLong : Update
 	{
 		/// <summary>Extra bits of information, use <c>flags.HasFlag(...)</c> to test for those</summary>
@@ -5216,11 +5294,15 @@ namespace TL
 		public long channel_id;
 		/// <summary>The <a href="https://corefork.telegram.org/api/updates">PTS</a>.</summary>
 		[IfFlag(0)] public int pts;
+		[IfFlag(1)] public int last_msg_id;
+		[IfFlag(1)] public DateTime last_msg_date;
 
 		[Flags] public enum Flags : uint
 		{
 			/// <summary>Field <see cref="pts"/> has a value</summary>
 			has_pts = 0x1,
+			/// <summary>Fields <see cref="last_msg_id"/> and <see cref="last_msg_date"/> have a value</summary>
+			has_last_msg_id = 0x2,
 		}
 
 		public override (long, int, int) GetMBox() => (channel_id, pts, 0);
@@ -7158,6 +7240,7 @@ namespace TL
 	/// <summary>Occurred changes.		<para>See <a href="https://corefork.telegram.org/type/updates.Difference"/></para>		<para>Derived classes: <see cref="Updates_DifferenceEmpty"/>, <see cref="Updates_Difference"/>, <see cref="Updates_DifferenceSlice"/>, <see cref="Updates_DifferenceTooLong"/></para></summary>
 	public abstract partial class Updates_DifferenceBase : IObject, IPeerResolver
 	{
+		public virtual ForumTopicBase[] Topics => default;
 		/// <summary>List of new messages</summary>
 		public virtual MessageBase[] NewMessages => default;
 		/// <summary>List of new encrypted secret chat messages</summary>
@@ -7183,9 +7266,11 @@ namespace TL
 		public override IPeerInfo UserOrChat(Peer peer) => null;
 	}
 	/// <summary>Full list of occurred events.		<para>See <a href="https://corefork.telegram.org/constructor/updates.difference"/></para></summary>
-	[TLDef(0x00F49CA0)]
+	[TLDef(0xB78FCA40)]
 	public sealed partial class Updates_Difference : Updates_DifferenceBase, IPeerResolver
 	{
+		public Flags flags;
+		[IfFlag(0)] public ForumTopicBase[] topics;
 		/// <summary>List of new messages</summary>
 		public MessageBase[] new_messages;
 		/// <summary>List of new encrypted secret chat messages</summary>
@@ -7199,6 +7284,13 @@ namespace TL
 		/// <summary>Current state</summary>
 		public Updates_State state;
 
+		[Flags] public enum Flags : uint
+		{
+			/// <summary>Field <see cref="topics"/> has a value</summary>
+			has_topics = 0x1,
+		}
+
+		public override ForumTopicBase[] Topics => topics;
 		/// <summary>List of new messages</summary>
 		public override MessageBase[] NewMessages => new_messages;
 		/// <summary>List of new encrypted secret chat messages</summary>
@@ -7209,9 +7301,11 @@ namespace TL
 		public override IPeerInfo UserOrChat(Peer peer) => peer?.UserOrChat(users, chats);
 	}
 	/// <summary>Incomplete list of occurred events.		<para>See <a href="https://corefork.telegram.org/constructor/updates.differenceSlice"/></para></summary>
-	[TLDef(0xA8FB1981)]
+	[TLDef(0x07C52F53)]
 	public sealed partial class Updates_DifferenceSlice : Updates_DifferenceBase, IPeerResolver
 	{
+		public Flags flags;
+		[IfFlag(0)] public ForumTopicBase[] topics;
 		/// <summary>List of new messages</summary>
 		public MessageBase[] new_messages;
 		/// <summary>New messages from the <a href="https://corefork.telegram.org/api/updates">encrypted event sequence</a></summary>
@@ -7225,6 +7319,13 @@ namespace TL
 		/// <summary>Intermediary state</summary>
 		public Updates_State intermediate_state;
 
+		[Flags] public enum Flags : uint
+		{
+			/// <summary>Field <see cref="topics"/> has a value</summary>
+			has_topics = 0x1,
+		}
+
+		public override ForumTopicBase[] Topics => topics;
 		/// <summary>List of new messages</summary>
 		public override MessageBase[] NewMessages => new_messages;
 		/// <summary>New messages from the <a href="https://corefork.telegram.org/api/updates">encrypted event sequence</a></summary>
@@ -7679,6 +7780,7 @@ namespace TL
 			has_reactions_default = 0x8000,
 			/// <summary>Field <see cref="autologin_token"/> has a value</summary>
 			has_autologin_token = 0x10000,
+			fpnv_allowed = 0x20000,
 		}
 	}
 
@@ -9649,13 +9751,14 @@ namespace TL
 		public override IPeerInfo UserOrChat(Peer peer) => null;
 	}
 	/// <summary>The passed <c>pts</c> is too old: one or more updates starting from the specified PTS were deleted from the message box of this channel.		<para>See <a href="https://corefork.telegram.org/constructor/updates.channelDifferenceTooLong"/></para></summary>
-	[TLDef(0xA4BCC6FE)]
+	[TLDef(0x15B37781)]
 	public sealed partial class Updates_ChannelDifferenceTooLong : Updates_ChannelDifferenceBase, IPeerResolver
 	{
 		/// <summary>Extra bits of information, use <c>flags.HasFlag(...)</c> to test for those</summary>
 		public Flags flags;
 		/// <summary>Clients are supposed to refetch the channel difference after timeout seconds have elapsed</summary>
 		[IfFlag(1)] public int timeout;
+		[IfFlag(2)] public ForumTopicBase[] topics;
 		/// <summary>Dialog containing the latest <a href="https://corefork.telegram.org/api/updates">PTS</a> that can be used to reset the channel state</summary>
 		public DialogBase dialog;
 		/// <summary>The latest messages (not starting from the passed <c>pts</c>, just the latest messages).</summary>
@@ -9671,12 +9774,14 @@ namespace TL
 			final = 0x1,
 			/// <summary>Field <see cref="timeout"/> has a value</summary>
 			has_timeout = 0x2,
+			/// <summary>Field <see cref="topics"/> has a value</summary>
+			has_topics = 0x4,
 		}
 		/// <summary>returns a <see cref="User"/> or <see cref="ChatBase"/> for the given Peer</summary>
 		public override IPeerInfo UserOrChat(Peer peer) => peer?.UserOrChat(users, chats);
 	}
 	/// <summary>The new updates		<para>See <a href="https://corefork.telegram.org/constructor/updates.channelDifference"/></para></summary>
-	[TLDef(0x2064674E)]
+	[TLDef(0xD29DE13D)]
 	public sealed partial class Updates_ChannelDifference : Updates_ChannelDifferenceBase, IPeerResolver
 	{
 		/// <summary>Extra bits of information, use <c>flags.HasFlag(...)</c> to test for those</summary>
@@ -9685,6 +9790,7 @@ namespace TL
 		public int pts;
 		/// <summary>Clients are supposed to refetch the channel difference after timeout seconds have elapsed, if the user is <a href="https://corefork.telegram.org/api/updates#subscribing-to-updates-of-channels-supergroups">currently viewing the chat, see here »</a> for more info.</summary>
 		[IfFlag(1)] public int timeout;
+		[IfFlag(2)] public ForumTopicBase[] topics;
 		/// <summary>New messages</summary>
 		public MessageBase[] new_messages;
 		/// <summary>Other updates</summary>
@@ -9700,6 +9806,8 @@ namespace TL
 			final = 0x1,
 			/// <summary>Field <see cref="timeout"/> has a value</summary>
 			has_timeout = 0x2,
+			/// <summary>Field <see cref="topics"/> has a value</summary>
+			has_topics = 0x4,
 		}
 		/// <summary>returns a <see cref="User"/> or <see cref="ChatBase"/> for the given Peer</summary>
 		public override IPeerInfo UserOrChat(Peer peer) => peer?.UserOrChat(users, chats);
@@ -11056,9 +11164,11 @@ namespace TL
 	}
 
 	/// <summary>Dialog info of multiple peers		<para>See <a href="https://corefork.telegram.org/constructor/messages.peerDialogs"/></para></summary>
-	[TLDef(0x3371C354)]
+	[TLDef(0xA749F3E5)]
 	public sealed partial class Messages_PeerDialogs : IObject, IPeerResolver
 	{
+		public Flags flags;
+		[IfFlag(0)] public ForumTopicBase[] topics;
 		/// <summary>Dialog info</summary>
 		public DialogBase[] dialogs;
 		/// <summary>Messages mentioned in dialog info</summary>
@@ -11069,6 +11179,12 @@ namespace TL
 		public Dictionary<long, User> users;
 		/// <summary>Current <a href="https://corefork.telegram.org/api/updates">update state of dialog</a></summary>
 		public Updates_State state;
+
+		[Flags] public enum Flags : uint
+		{
+			/// <summary>Field <see cref="topics"/> has a value</summary>
+			has_topics = 0x1,
+		}
 		/// <summary>returns a <see cref="User"/> or <see cref="ChatBase"/> for the given Peer</summary>
 		public IPeerInfo UserOrChat(Peer peer) => peer?.UserOrChat(users, chats);
 	}
@@ -11143,22 +11259,25 @@ namespace TL
 	/// <summary>Represents a message <a href="https://corefork.telegram.org/api/drafts">draft</a>.		<para>See <a href="https://corefork.telegram.org/type/DraftMessage"/></para>		<para>Derived classes: <see cref="DraftMessageEmpty"/>, <see cref="DraftMessage"/></para></summary>
 	public abstract partial class DraftMessageBase : IObject { }
 	/// <summary>Empty draft		<para>See <a href="https://corefork.telegram.org/constructor/draftMessageEmpty"/></para></summary>
-	[TLDef(0x1B0C841A)]
+	[TLDef(0x22C44BC8)]
 	public sealed partial class DraftMessageEmpty : DraftMessageBase
 	{
 		/// <summary>Extra bits of information, use <c>flags.HasFlag(...)</c> to test for those</summary>
 		public Flags flags;
 		/// <summary>When was the draft last updated</summary>
 		[IfFlag(0)] public DateTime date;
+		[IfFlag(1)] public InputAiComposeStyle ai_style;
 
 		[Flags] public enum Flags : uint
 		{
 			/// <summary>Field <see cref="date"/> has a value</summary>
 			has_date = 0x1,
+			/// <summary>Field <see cref="ai_style"/> has a value</summary>
+			has_ai_style = 0x2,
 		}
 	}
 	/// <summary>Represents a message <a href="https://corefork.telegram.org/api/drafts">draft</a>.		<para>See <a href="https://corefork.telegram.org/constructor/draftMessage"/></para></summary>
-	[TLDef(0x60FE3294)]
+	[TLDef(0x9CB1D4FA)]
 	public sealed partial class DraftMessage : DraftMessageBase
 	{
 		/// <summary>Extra bits of information, use <c>flags.HasFlag(...)</c> to test for those</summary>
@@ -11178,6 +11297,7 @@ namespace TL
 		/// <summary>Used to <a href="https://corefork.telegram.org/api/suggested-posts">suggest a post to a channel, see here »</a> for more info on the full flow.</summary>
 		[IfFlag(8)] public SuggestedPost suggested_post;
 		[IfFlag(9)] public RichMessage rich_message;
+		[IfFlag(10)] public InputAiComposeStyle ai_style;
 
 		[Flags] public enum Flags : uint
 		{
@@ -11197,6 +11317,8 @@ namespace TL
 			has_suggested_post = 0x100,
 			/// <summary>Field <see cref="rich_message"/> has a value</summary>
 			has_rich_message = 0x200,
+			/// <summary>Field <see cref="ai_style"/> has a value</summary>
+			has_ai_style = 0x400,
 		}
 	}
 
@@ -12058,11 +12180,17 @@ namespace TL
 		public PageCaption caption;
 	}
 	/// <summary><para>See <a href="https://corefork.telegram.org/constructor/pageBlockBlockquoteBlocks"/></para></summary>
-	[TLDef(0x0E6E47C4)]
+	[TLDef(0x2613F896)]
 	public sealed partial class PageBlockBlockquoteBlocks : PageBlock
 	{
+		public Flags flags;
 		public PageBlock[] blocks;
 		public RichText caption;
+
+		[Flags] public enum Flags : uint
+		{
+			collapsed = 0x1,
+		}
 	}
 	/// <summary><para>See <a href="https://corefork.telegram.org/constructor/pageBlockButtonRow"/></para></summary>
 	[TLDef(0x6D640318)]
@@ -18598,11 +18726,12 @@ namespace TL
 	}
 
 	/// <summary>Contains information about multiple <a href="https://corefork.telegram.org/api/forum#forum-topics">forum topics</a>		<para>See <a href="https://corefork.telegram.org/constructor/messages.forumTopics"/></para></summary>
-	[TLDef(0x367617D3)]
+	[TLDef(0xA9CE6E95)]
 	public sealed partial class Messages_ForumTopics : IObject, IPeerResolver
 	{
 		/// <summary>Extra bits of information, use <c>flags.HasFlag(...)</c> to test for those</summary>
 		public Flags flags;
+		[IfFlag(1)] public long[] top_icons;
 		/// <summary>Total number of topics matching query; may be more than the topics contained in <c>topics</c>, in which case <a href="https://corefork.telegram.org/api/offsets">pagination</a> is required.</summary>
 		public int count;
 		/// <summary>Forum topics</summary>
@@ -18620,6 +18749,8 @@ namespace TL
 		{
 			/// <summary>Whether the returned topics are ordered by creation date; if set, pagination by <c>offset_date</c> should use <see cref="ForumTopic"/>.<c>date</c>; otherwise topics are ordered by the last message date, so paginate by the <c>date</c> of the <see cref="MessageBase"/> referenced by <see cref="ForumTopic"/>.<c>top_message</c>.</summary>
 			order_by_create_date = 0x1,
+			/// <summary>Field <see cref="top_icons"/> has a value</summary>
+			has_top_icons = 0x2,
 		}
 		/// <summary>returns a <see cref="User"/> or <see cref="ChatBase"/> for the given Peer</summary>
 		public IPeerInfo UserOrChat(Peer peer) => peer?.UserOrChat(users, chats);
@@ -22006,10 +22137,10 @@ namespace TL
 	{
 		/// <summary>Identifier of the gift</summary>
 		public virtual long ID => default;
-		/// <summary>For limited-supply gifts: the total number of gifts that was available in the initial supply.</summary>
-		public virtual int AvailabilityTotal => default;
 		/// <summary>Title of the gift</summary>
 		public virtual string Title => default;
+		/// <summary>For limited-supply gifts: the total number of gifts that was available in the initial supply.</summary>
+		public virtual int AvailabilityTotal => default;
 		/// <summary>This gift was released by the specified peer.</summary>
 		public virtual Peer ReleasedBy => default;
 	}
@@ -22096,19 +22227,21 @@ namespace TL
 
 		/// <summary>Identifier of the gift</summary>
 		public override long ID => id;
-		/// <summary>For limited-supply gifts: the total number of gifts that was available in the initial supply.</summary>
-		public override int AvailabilityTotal => availability_total;
 		/// <summary>Title of the gift</summary>
 		public override string Title => title;
+		/// <summary>For limited-supply gifts: the total number of gifts that was available in the initial supply.</summary>
+		public override int AvailabilityTotal => availability_total;
 		/// <summary>This gift was released by the specified peer.</summary>
 		public override Peer ReleasedBy => released_by;
 	}
 	/// <summary>Represents a <a href="https://corefork.telegram.org/api/gifts#collectible-gifts">collectible star gift, see here »</a> for more info.		<para>See <a href="https://corefork.telegram.org/constructor/starGiftUnique"/></para></summary>
-	[TLDef(0x85F0A9CD)]
+	[TLDef(0x87214192)]
 	public sealed partial class StarGiftUnique : StarGiftBase
 	{
 		/// <summary>Extra bits of information, use <c>flags.HasFlag(...)</c> to test for those</summary>
 		public Flags flags;
+		[IfFlag(18)] public long offer_min_amount;
+		[IfFlag(20)] public int fee_bps;
 		/// <summary>Unique identifier of this collectible gift.</summary>
 		public long id;
 		/// <summary>ID of the regular gift from which this gift was upgraded (all collectible gifts upgraded from the same gift will have the same <c>gift_id</c>, with different attributes).</summary>
@@ -22190,14 +22323,21 @@ namespace TL
 			crafted = 0x8000,
 			/// <summary>Field <see cref="craft_chance_permille"/> has a value</summary>
 			has_craft_chance_permille = 0x10000,
+			onchain_sale = 0x20000,
+			/// <summary>Field <see cref="offer_min_amount"/> has a value</summary>
+			has_offer_min_amount = 0x40000,
+			fixed_sale = 0x80000,
+			/// <summary>Field <see cref="fee_bps"/> has a value</summary>
+			has_fee_bps = 0x100000,
+			my_sale = 0x200000,
 		}
 
 		/// <summary>Unique identifier of this collectible gift.</summary>
 		public override long ID => id;
-		/// <summary>Total number of gifts of the same type that can be upgraded or were already upgraded to a collectible gift.</summary>
-		public override int AvailabilityTotal => availability_total;
 		/// <summary>Collectible title.</summary>
 		public override string Title => title;
+		/// <summary>Total number of gifts of the same type that can be upgraded or were already upgraded to a collectible gift.</summary>
+		public override int AvailabilityTotal => availability_total;
 		/// <summary>This gift was released by the specified peer.</summary>
 		public override Peer ReleasedBy => released_by;
 	}
@@ -24786,6 +24926,12 @@ namespace TL
 			own_profile = 0x1,
 		}
 	}
+	/// <summary><para>See <a href="https://corefork.telegram.org/constructor/walletTransactionPeerOnchainGift"/></para></summary>
+	[TLDef(0x4AF4AFF8)]
+	public sealed partial class WalletTransactionPeerOnchainGift : WalletTransactionPeer
+	{
+		public WalletOnchainGiftAction action;
+	}
 
 	/// <summary><para>See <a href="https://corefork.telegram.org/constructor/walletTransaction"/></para></summary>
 	[TLDef(0x952DC143)]
@@ -24811,6 +24957,7 @@ namespace TL
 			key_change = 0x20,
 			comment_encrypted = 0x40,
 			has_nft = 0x80,
+			suspected_spam = 0x100,
 		}
 	}
 
@@ -25248,5 +25395,216 @@ namespace TL
 		public long hash;
 		public string data;
 		public int period;
+	}
+
+	/// <summary><para>See <a href="https://corefork.telegram.org/type/WalletOnchainGiftAction"/></para></summary>
+	public abstract partial class WalletOnchainGiftAction : IObject { }
+	/// <summary><para>See <a href="https://corefork.telegram.org/constructor/walletOnchainGiftActionBuy"/></para></summary>
+	[TLDef(0xF932B52D)]
+	public sealed partial class WalletOnchainGiftActionBuy : WalletOnchainGiftAction { }
+	/// <summary><para>See <a href="https://corefork.telegram.org/constructor/walletOnchainGiftActionDelist"/></para></summary>
+	[TLDef(0x9A082F8E)]
+	public sealed partial class WalletOnchainGiftActionDelist : WalletOnchainGiftAction { }
+	/// <summary><para>See <a href="https://corefork.telegram.org/constructor/walletOnchainGiftActionChangePrice"/></para></summary>
+	[TLDef(0x480A59BD)]
+	public sealed partial class WalletOnchainGiftActionChangePrice : WalletOnchainGiftAction
+	{
+		public Flags flags;
+		[IfFlag(0)] public long old_price;
+		public long new_price;
+
+		[Flags] public enum Flags : uint
+		{
+			has_old_price = 0x1,
+		}
+	}
+	/// <summary><para>See <a href="https://corefork.telegram.org/constructor/walletOnchainGiftActionOfferCreate"/></para></summary>
+	[TLDef(0xE50FD20E)]
+	public sealed partial class WalletOnchainGiftActionOfferCreate : WalletOnchainGiftAction
+	{
+		public Flags flags;
+		public string offer_address;
+		[IfFlag(0)] public string counterparty_address;
+		public long price;
+		public long amount;
+		public long service_fee;
+		[IfFlag(1)] public DateTime expires_at;
+
+		[Flags] public enum Flags : uint
+		{
+			has_counterparty_address = 0x1,
+			has_expires_at = 0x2,
+		}
+	}
+	/// <summary><para>See <a href="https://corefork.telegram.org/constructor/walletOnchainGiftActionOfferAccept"/></para></summary>
+	[TLDef(0xF4D60E48)]
+	public sealed partial class WalletOnchainGiftActionOfferAccept : WalletOnchainGiftAction
+	{
+		public Flags flags;
+		public string offer_address;
+		public string counterparty_address;
+		public long price;
+		public long service_fee;
+
+		[Flags] public enum Flags : uint
+		{
+			buyer = 0x1,
+		}
+	}
+	/// <summary><para>See <a href="https://corefork.telegram.org/constructor/walletOnchainGiftActionOfferCancel"/></para></summary>
+	[TLDef(0x65C8B78D)]
+	public sealed partial class WalletOnchainGiftActionOfferCancel : WalletOnchainGiftAction
+	{
+		public Flags flags;
+		public string offer_address;
+		[IfFlag(0)] public string counterparty_address;
+		[IfFlag(1)] public long price;
+		public long refund_amount;
+		[IfFlag(2)] public long fine;
+
+		[Flags] public enum Flags : uint
+		{
+			has_counterparty_address = 0x1,
+			has_price = 0x2,
+			has_fine = 0x4,
+		}
+	}
+	/// <summary><para>See <a href="https://corefork.telegram.org/constructor/walletOnchainGiftActionOfferDecline"/></para></summary>
+	[TLDef(0xC5A854EC)]
+	public sealed partial class WalletOnchainGiftActionOfferDecline : WalletOnchainGiftAction
+	{
+		public Flags flags;
+		public string offer_address;
+		[IfFlag(0)] public string counterparty_address;
+		[IfFlag(1)] public long price;
+		public long refund_amount;
+
+		[Flags] public enum Flags : uint
+		{
+			has_counterparty_address = 0x1,
+			has_price = 0x2,
+		}
+	}
+	/// <summary><para>See <a href="https://corefork.telegram.org/constructor/walletOnchainGiftActionOfferExpire"/></para></summary>
+	[TLDef(0xDA858ED0)]
+	public sealed partial class WalletOnchainGiftActionOfferExpire : WalletOnchainGiftAction
+	{
+		public Flags flags;
+		public string offer_address;
+		[IfFlag(0)] public string counterparty_address;
+		[IfFlag(1)] public long price;
+		public long refund_amount;
+
+		[Flags] public enum Flags : uint
+		{
+			has_counterparty_address = 0x1,
+			has_price = 0x2,
+		}
+	}
+
+	/// <summary><para>See <a href="https://corefork.telegram.org/type/payments.StarGiftOnchainSalePayload"/></para></summary>
+	public abstract partial class Payments_StarGiftOnchainSalePayloadBase : IObject { }
+	/// <summary><para>See <a href="https://corefork.telegram.org/constructor/payments.starGiftOnchainSalePayload"/></para></summary>
+	[TLDef(0x3D1356F0)]
+	public sealed partial class Payments_StarGiftOnchainSalePayload : Payments_StarGiftOnchainSalePayloadBase
+	{
+		public Flags flags;
+		public string nft_address;
+		public long amount;
+		public byte[] payload;
+
+		[Flags] public enum Flags : uint
+		{
+			gasless_available = 0x1,
+		}
+	}
+	/// <summary><para>See <a href="https://corefork.telegram.org/constructor/payments.starGiftOnchainFixedSalePayload"/></para></summary>
+	[TLDef(0x82F9C2B7)]
+	public sealed partial class Payments_StarGiftOnchainFixedSalePayload : Payments_StarGiftOnchainSalePayloadBase
+	{
+		public Flags flags;
+		public string sale_address;
+		public Payments_StarGiftOnchainOfferTxMessage[] messages;
+		[IfFlag(0)] public Payments_StarGiftOnchainOfferTxMessage[] gasless_messages;
+
+		[Flags] public enum Flags : uint
+		{
+			has_gasless_messages = 0x1,
+		}
+	}
+
+	/// <summary><para>See <a href="https://corefork.telegram.org/constructor/payments.starGiftOnchainOfferTxInitState"/></para></summary>
+	[TLDef(0x08D6E475)]
+	public sealed partial class Payments_StarGiftOnchainOfferTxInitState : IObject
+	{
+		public byte[] code;
+		public byte[] data;
+	}
+
+	/// <summary><para>See <a href="https://corefork.telegram.org/constructor/payments.starGiftOnchainOfferTxMessage"/></para></summary>
+	[TLDef(0x889C8615)]
+	public sealed partial class Payments_StarGiftOnchainOfferTxMessage : IObject
+	{
+		public Flags flags;
+		public string destination;
+		public long value;
+		public int mode;
+		public byte[] body;
+		[IfFlag(0)] public Payments_StarGiftOnchainOfferTxInitState init_state;
+
+		[Flags] public enum Flags : uint
+		{
+			has_init_state = 0x1,
+		}
+	}
+
+	/// <summary><para>See <a href="https://corefork.telegram.org/constructor/payments.starGiftOnchainOfferTx"/></para></summary>
+	[TLDef(0xFE5681CF)]
+	public sealed partial class Payments_StarGiftOnchainOfferTx : IObject
+	{
+		public Flags flags;
+		public long offer_id;
+		public string offer_address;
+		public DateTime expires_at;
+		public Payments_StarGiftOnchainOfferTxMessage message;
+		[IfFlag(3)] public Payments_StarGiftOnchainOfferTxMessage gasless_message;
+		[IfFlag(0)] public long rent_budget;
+		[IfFlag(0)] public long execution_allowance;
+		[IfFlag(1)] public long forward_amount;
+		[IfFlag(2)] public long fine;
+
+		[Flags] public enum Flags : uint
+		{
+			has_rent_budget = 0x1,
+			has_forward_amount = 0x2,
+			has_fine = 0x4,
+			has_gasless_message = 0x8,
+		}
+	}
+
+	/// <summary><para>See <a href="https://corefork.telegram.org/constructor/inputAiComposeStyle"/></para></summary>
+	[TLDef(0xA82101F0)]
+	public sealed partial class InputAiComposeStyle : IObject
+	{
+		public Flags flags;
+		[IfFlag(0)] public InputAiComposeTone tone;
+		[IfFlag(1)] public string to_lang;
+
+		[Flags] public enum Flags : uint
+		{
+			has_tone = 0x1,
+			has_to_lang = 0x2,
+			emojify = 0x4,
+			proofread = 0x8,
+		}
+	}
+
+	/// <summary><para>See <a href="https://corefork.telegram.org/constructor/transcriptionModel"/></para></summary>
+	[TLDef(0x00C16F15)]
+	public sealed partial class TranscriptionModel : IObject
+	{
+		public DocumentBase document;
+		public string[] languages;
+		public int version;
 	}
 }

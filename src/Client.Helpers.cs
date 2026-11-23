@@ -544,32 +544,37 @@ namespace WTelegram
 			var dialogs = await this.Messages_GetDialogs(folder_id: folder_id);
 			switch (dialogs)
 			{
+				case Messages_Dialogs md: return md;
 				case Messages_DialogsSlice mds:
+					var fmd = new Messages_Dialogs { chats = mds.chats, users = mds.users,  };
 					var dialogList = new List<DialogBase>();
 					var messageList = new List<MessageBase>();
+					List<ForumTopicBase> topicList = null;
 					int skip = 0;
-					while (dialogs.Dialogs.Length > skip)
+					while (mds.dialogs.Length > skip)
 					{
-						dialogList.AddRange(skip == 0 ? dialogs.Dialogs : dialogs.Dialogs[skip..]);
-						messageList.AddRange(dialogs.Messages);
+						dialogList.AddRange(skip == 0 ? mds.dialogs : mds.dialogs[skip..]);
+						messageList.AddRange(mds.messages);
+						if (mds.topics != null) (topicList ??= []).AddRange(mds.topics);
 						skip = 0;
-						int last = dialogs.Dialogs.Length - 1;
-						var lastDialog = dialogs.Dialogs[last];
+						int last = mds.dialogs.Length - 1;
+						var lastDialog = mds.dialogs[last];
 					retryDate:
-						var lastPeer = dialogs.UserOrChat(lastDialog).ToInputPeer();
+						var lastPeer = mds.UserOrChat(lastDialog).ToInputPeer();
 						var lastMsgId = lastDialog.TopMessage;
-						var lastDate = dialogs.Messages.LastOrDefault(m => m.Peer.ID == lastDialog.Peer.ID && m.ID == lastDialog.TopMessage)?.Date ?? default;
+						var lastDate = mds.messages.LastOrDefault(m => m.Peer.ID == lastDialog.Peer.ID && m.ID == lastDialog.TopMessage)?.Date ?? default;
 						if (lastDate == default)
-							if (--last < 0) break; else { ++skip; lastDialog = dialogs.Dialogs[last]; goto retryDate; }
-						dialogs = await this.Messages_GetDialogs(lastDate, lastMsgId, lastPeer, folder_id: folder_id);
-						if (dialogs is not Messages_Dialogs md) break;
-						foreach (var (key, value) in md.chats) mds.chats[key] = value;
-						foreach (var (key, value) in md.users) mds.users[key] = value;
+							if (--last < 0) break; else { ++skip; lastDialog = mds.dialogs[last]; goto retryDate; }
+						mds = await this.Messages_GetDialogs(lastDate, lastMsgId, lastPeer, folder_id: folder_id) as Messages_DialogsSlice;
+						if (mds == null) break;
+						foreach (var (key, value) in mds.chats) fmd.chats[key] = value;
+						foreach (var (key, value) in mds.users) fmd.users[key] = value;
 					}
-					mds.dialogs = [.. dialogList];
-					mds.messages = [.. messageList];
-					return mds;
-				case Messages_Dialogs md: return md;
+					fmd.dialogs = [.. dialogList];
+					fmd.messages = [.. messageList];
+					fmd.topics = topicList == null ? null : [.. topicList];
+					if (fmd.topics != null) fmd.flags |= Messages_Dialogs.Flags.has_topics;
+					return fmd;
 				default: throw new WTException("Messages_GetDialogs returned unexpected " + dialogs?.GetType().Name);
 			}
 		}

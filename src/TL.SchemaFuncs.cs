@@ -4892,12 +4892,14 @@ namespace TL
 		/// <param name="offset_id"><a href="https://corefork.telegram.org/api/offsets">Offsets for pagination, for more info click here</a>, ID of the last message of the last found topic (or initially <c>0</c>).</param>
 		/// <param name="offset_topic"><a href="https://corefork.telegram.org/api/offsets">Offsets for pagination, for more info click here</a>, ID of the last found topic (or initially <c>0</c>).</param>
 		/// <param name="limit">Maximum number of results to return, <a href="https://corefork.telegram.org/api/offsets">see pagination</a>. For optimal performance, the number of returned topics is chosen by the server and can be smaller than the specified limit.</param>
-		public static Task<Messages_ForumTopics> Messages_GetForumTopics(this Client client, InputPeer peer, DateTime offset_date = default, int offset_id = default, int offset_topic = default, int limit = int.MaxValue, string q = null)
+		public static Task<Messages_ForumTopics> Messages_GetForumTopics(this Client client, InputPeer peer, DateTime offset_date = default, int offset_id = default, int offset_topic = default, int limit = int.MaxValue, string q = null, long? icon_emoji_id = null, bool? closed = default)
 			=> client.Invoke(new Messages_GetForumTopics
 			{
-				flags = (Messages_GetForumTopics.Flags)(q != null ? 0x1 : 0),
+				flags = (Messages_GetForumTopics.Flags)((q != null ? 0x1 : 0) | (icon_emoji_id != null ? 0x2 : 0) | (closed != default ? 0x4 : 0)),
 				peer = peer,
 				q = q,
+				icon_emoji_id = icon_emoji_id ?? default,
+				closed = closed ?? default,
 				offset_date = offset_date,
 				offset_id = offset_id,
 				offset_topic = offset_topic,
@@ -5325,6 +5327,21 @@ namespace TL
 			{
 				flags = (Messages_GetTranscriptionLangs.Flags)(peer != null ? 0x1 : 0),
 				peer = peer,
+			});
+
+		/// <summary><para>See <a href="https://corefork.telegram.org/method/messages.inviteUsersToBot"/></para></summary>
+		public static Task<bool> Messages_InviteUsersToBot(this Client client, InputUserBase bot, params InputUserBase[] users)
+			=> client.Invoke(new Messages_InviteUsersToBot
+			{
+				bot = bot,
+				users = users,
+			});
+
+		/// <summary><para>See <a href="https://corefork.telegram.org/method/messages.getTranscriptionModels"/></para></summary>
+		public static Task<TranscriptionModel[]> Messages_GetTranscriptionModels(this Client client, int version)
+			=> client.Invoke(new Messages_GetTranscriptionModels
+			{
+				version = version,
 			});
 
 		/// <summary>Returns a current state of updates.		<para>See <a href="https://corefork.telegram.org/method/updates.getState"/> [bots: ✓]</para></summary>
@@ -6774,6 +6791,29 @@ namespace TL
 				username = username,
 			});
 
+		/// <summary><para>See <a href="https://corefork.telegram.org/method/bots.setBotSettings"/></para></summary>
+		public static Task<UserBase> Bots_SetBotSettings(this Client client, InputUserBase bot = null, bool? inline_mode = default, string inline_placeholder = null, bool? inline_geo = default, int? inline_feedback = null, bool? nochats = default, bool? chat_history = default, bool? business = default, bool? can_manage_bots = default, bool? guestchat = default, bool? guard = default, bool? forum_view = default, bool? forum_can_manage_topics = default, bool? forum_sidebar = default, bool? bot_to_bot_communication_mode = default, string callback_mode = null)
+			=> client.Invoke(new Bots_SetBotSettings
+			{
+				flags = (Bots_SetBotSettings.Flags)((bot != null ? 0x1 : 0) | (inline_mode != default ? 0x2 : 0) | (inline_placeholder != null ? 0x4 : 0) | (inline_geo != default ? 0x8 : 0) | (inline_feedback != null ? 0x10 : 0) | (nochats != default ? 0x20 : 0) | (chat_history != default ? 0x40 : 0) | (business != default ? 0x80 : 0) | (can_manage_bots != default ? 0x100 : 0) | (guestchat != default ? 0x200 : 0) | (guard != default ? 0x400 : 0) | (forum_view != default ? 0x800 : 0) | (forum_can_manage_topics != default ? 0x1000 : 0) | (forum_sidebar != default ? 0x2000 : 0) | (bot_to_bot_communication_mode != default ? 0x4000 : 0) | (callback_mode != null ? 0x8000 : 0)),
+				bot = bot,
+				inline_mode = inline_mode ?? default,
+				inline_placeholder = inline_placeholder,
+				inline_geo = inline_geo ?? default,
+				inline_feedback = inline_feedback ?? default,
+				nochats = nochats ?? default,
+				chat_history = chat_history ?? default,
+				business = business ?? default,
+				can_manage_bots = can_manage_bots ?? default,
+				guestchat = guestchat ?? default,
+				guard = guard ?? default,
+				forum_view = forum_view ?? default,
+				forum_can_manage_topics = forum_can_manage_topics ?? default,
+				forum_sidebar = forum_sidebar ?? default,
+				bot_to_bot_communication_mode = bot_to_bot_communication_mode ?? default,
+				callback_mode = callback_mode,
+			});
+
 		/// <summary>Get a payment form		<para>See <a href="https://corefork.telegram.org/method/payments.getPaymentForm"/> [bots: ✓]</para>		<para>Possible <see cref="RpcException"/> codes: 400,403,406 (<a href="https://corefork.telegram.org/method/payments.getPaymentForm#possible-errors">details</a>)</para></summary>
 		/// <param name="invoice">Invoice</param>
 		/// <param name="theme_params"><a href="https://corefork.telegram.org/api/bots/webapps#theme-parameters">Theme parameters »</a></param>
@@ -7291,10 +7331,10 @@ namespace TL
 		/// <param name="attributes">Optionally filter gifts with the specified attributes. If no attributes of a specific type are specified, all attributes of that type are allowed.</param>
 		/// <param name="offset">Offset for pagination. If not equal to an empty string, <see cref="Payments_ResaleStarGifts"/>.<c>counters</c> will not be set to avoid returning the counters every time a new page is fetched.</param>
 		/// <param name="limit">Maximum number of results to return, <a href="https://corefork.telegram.org/api/offsets">see pagination</a></param>
-		public static Task<Payments_ResaleStarGifts> Payments_GetResaleStarGifts(this Client client, long gift_id, string offset, int limit = int.MaxValue, long? attributes_hash = null, StarGiftAttributeId[] attributes = null, bool sort_by_price = false, bool sort_by_num = false, bool for_craft = false, bool stars_only = false)
+		public static Task<Payments_ResaleStarGifts> Payments_GetResaleStarGifts(this Client client, long gift_id, string offset, int limit = int.MaxValue, long? attributes_hash = null, StarGiftAttributeId[] attributes = null, bool sort_by_price = false, bool sort_by_num = false, bool for_craft = false, bool stars_only = false, bool ton_only = false, bool fragment_only = false)
 			=> client.Invoke(new Payments_GetResaleStarGifts
 			{
-				flags = (Payments_GetResaleStarGifts.Flags)((attributes_hash != null ? 0x1 : 0) | (attributes != null ? 0x8 : 0) | (sort_by_price ? 0x2 : 0) | (sort_by_num ? 0x4 : 0) | (for_craft ? 0x10 : 0) | (stars_only ? 0x20 : 0)),
+				flags = (Payments_GetResaleStarGifts.Flags)((attributes_hash != null ? 0x1 : 0) | (attributes != null ? 0x8 : 0) | (sort_by_price ? 0x2 : 0) | (sort_by_num ? 0x4 : 0) | (for_craft ? 0x10 : 0) | (stars_only ? 0x20 : 0) | (ton_only ? 0x40 : 0) | (fragment_only ? 0x80 : 0)),
 				attributes_hash = attributes_hash ?? default,
 				gift_id = gift_id,
 				attributes = attributes,
@@ -7580,6 +7620,73 @@ namespace TL
 			=> client.Invoke(new Payments_DeleteStarGift
 			{
 				stargift = stargift,
+			});
+
+		/// <summary><para>See <a href="https://corefork.telegram.org/method/payments.withdrawStarsRevenueToWallet"/></para></summary>
+		public static Task<bool> Payments_WithdrawStarsRevenueToWallet(this Client client, InputPeer peer, byte[] tmp_password, long? amount = null, bool ton = false)
+			=> client.Invoke(new Payments_WithdrawStarsRevenueToWallet
+			{
+				flags = (Payments_WithdrawStarsRevenueToWallet.Flags)((amount != null ? 0x2 : 0) | (ton ? 0x1 : 0)),
+				peer = peer,
+				amount = amount ?? default,
+				tmp_password = tmp_password,
+			});
+
+		/// <summary><para>See <a href="https://corefork.telegram.org/method/payments.buyStarGiftOnchain"/></para></summary>
+		public static Task<Payments_StarGiftOnchainSalePayloadBase> Payments_BuyStarGiftOnchain(this Client client, string slug, long expected_amount, InputPeer peer = null, TextWithEntities message = null, bool show_name = false)
+			=> client.Invoke(new Payments_BuyStarGiftOnchain
+			{
+				flags = (Payments_BuyStarGiftOnchain.Flags)((peer != null ? 0x1 : 0) | (message != null ? 0x2 : 0) | (show_name ? 0x4 : 0)),
+				slug = slug,
+				expected_amount = expected_amount,
+				peer = peer,
+				message = message,
+			});
+
+		/// <summary><para>See <a href="https://corefork.telegram.org/method/payments.updateStarGiftOnchainPrice"/></para></summary>
+		public static Task<Payments_StarGiftOnchainSalePayloadBase> Payments_UpdateStarGiftOnchainPrice(this Client client, string slug, long amount)
+			=> client.Invoke(new Payments_UpdateStarGiftOnchainPrice
+			{
+				slug = slug,
+				amount = amount,
+			});
+
+		/// <summary><para>See <a href="https://corefork.telegram.org/method/payments.cancelStarGiftOnchainSale"/></para></summary>
+		public static Task<Payments_StarGiftOnchainSalePayloadBase> Payments_CancelStarGiftOnchainSale(this Client client, string slug)
+			=> client.Invoke(new Payments_CancelStarGiftOnchainSale
+			{
+				slug = slug,
+			});
+
+		/// <summary><para>See <a href="https://corefork.telegram.org/method/payments.sendStarGiftOnchainOffer"/></para></summary>
+		public static Task<Payments_StarGiftOnchainOfferTx> Payments_SendStarGiftOnchainOffer(this Client client, string slug, long amount, int duration, long random_id)
+			=> client.Invoke(new Payments_SendStarGiftOnchainOffer
+			{
+				slug = slug,
+				amount = amount,
+				duration = duration,
+				random_id = random_id,
+			});
+
+		/// <summary><para>See <a href="https://corefork.telegram.org/method/payments.acceptStarGiftOnchainOffer"/></para></summary>
+		public static Task<Payments_StarGiftOnchainOfferTx> Payments_AcceptStarGiftOnchainOffer(this Client client, int offer_msg_id)
+			=> client.Invoke(new Payments_AcceptStarGiftOnchainOffer
+			{
+				offer_msg_id = offer_msg_id,
+			});
+
+		/// <summary><para>See <a href="https://corefork.telegram.org/method/payments.declineStarGiftOnchainOffer"/></para></summary>
+		public static Task<UpdatesBase> Payments_DeclineStarGiftOnchainOffer(this Client client, int offer_msg_id)
+			=> client.Invoke(new Payments_DeclineStarGiftOnchainOffer
+			{
+				offer_msg_id = offer_msg_id,
+			});
+
+		/// <summary><para>See <a href="https://corefork.telegram.org/method/payments.cancelStarGiftOnchainOffer"/></para></summary>
+		public static Task<Payments_StarGiftOnchainOfferTx> Payments_CancelStarGiftOnchainOffer(this Client client, int offer_msg_id)
+			=> client.Invoke(new Payments_CancelStarGiftOnchainOffer
+			{
+				offer_msg_id = offer_msg_id,
 			});
 
 		/// <summary>Create a stickerset.		<para>See <a href="https://corefork.telegram.org/method/stickers.createStickerSet"/> [bots: ✓]</para>		<para>Possible <see cref="RpcException"/> codes: 400 (<a href="https://corefork.telegram.org/method/stickers.createStickerSet#possible-errors">details</a>)</para></summary>
@@ -9088,6 +9195,15 @@ namespace TL
 			{
 				tone = tone,
 				num = num,
+			});
+
+		/// <summary><para>See <a href="https://corefork.telegram.org/method/aicompose.setChatStyle"/></para></summary>
+		public static Task<bool> Aicompose_SetChatStyle(this Client client, InputPeer peer, InputAiComposeStyle style = null)
+			=> client.Invoke(new Aicompose_SetChatStyle
+			{
+				flags = (Aicompose_SetChatStyle.Flags)(style != null ? 0x1 : 0),
+				peer = peer,
+				style = style,
 			});
 
 		/// <summary><para>See <a href="https://corefork.telegram.org/method/communities.create"/></para></summary>
@@ -13620,12 +13736,14 @@ namespace TL.Methods
 		}
 	}
 
-	[TLDef(0x3BA47BFF)]
+	[TLDef(0xC68C219A)]
 	public sealed partial class Messages_GetForumTopics : IMethod<Messages_ForumTopics>
 	{
 		public Flags flags;
 		public InputPeer peer;
 		[IfFlag(0)] public string q;
+		[IfFlag(1)] public long icon_emoji_id;
+		[IfFlag(2)] public bool closed;
 		public DateTime offset_date;
 		public int offset_id;
 		public int offset_topic;
@@ -13634,6 +13752,8 @@ namespace TL.Methods
 		[Flags] public enum Flags : uint
 		{
 			has_q = 0x1,
+			has_icon_emoji_id = 0x2,
+			has_closed = 0x4,
 		}
 	}
 
@@ -14037,6 +14157,19 @@ namespace TL.Methods
 		{
 			has_peer = 0x1,
 		}
+	}
+
+	[TLDef(0x1DB7EFFB)]
+	public sealed partial class Messages_InviteUsersToBot : IMethod<bool>
+	{
+		public InputUserBase bot;
+		public InputUserBase[] users;
+	}
+
+	[TLDef(0x081F6321)]
+	public sealed partial class Messages_GetTranscriptionModels : IMethod<TranscriptionModel[]>
+	{
+		public int version;
 	}
 
 	[TLDef(0xEDD4882A)]
@@ -15185,6 +15318,48 @@ namespace TL.Methods
 		public string username;
 	}
 
+	[TLDef(0x7CC0C0CA)]
+	public sealed partial class Bots_SetBotSettings : IMethod<UserBase>
+	{
+		public Flags flags;
+		[IfFlag(0)] public InputUserBase bot;
+		[IfFlag(1)] public bool inline_mode;
+		[IfFlag(2)] public string inline_placeholder;
+		[IfFlag(3)] public bool inline_geo;
+		[IfFlag(4)] public int inline_feedback;
+		[IfFlag(5)] public bool nochats;
+		[IfFlag(6)] public bool chat_history;
+		[IfFlag(7)] public bool business;
+		[IfFlag(8)] public bool can_manage_bots;
+		[IfFlag(9)] public bool guestchat;
+		[IfFlag(10)] public bool guard;
+		[IfFlag(11)] public bool forum_view;
+		[IfFlag(12)] public bool forum_can_manage_topics;
+		[IfFlag(13)] public bool forum_sidebar;
+		[IfFlag(14)] public bool bot_to_bot_communication_mode;
+		[IfFlag(15)] public string callback_mode;
+
+		[Flags] public enum Flags : uint
+		{
+			has_bot = 0x1,
+			has_inline_mode = 0x2,
+			has_inline_placeholder = 0x4,
+			has_inline_geo = 0x8,
+			has_inline_feedback = 0x10,
+			has_nochats = 0x20,
+			has_chat_history = 0x40,
+			has_business = 0x80,
+			has_can_manage_bots = 0x100,
+			has_guestchat = 0x200,
+			has_guard = 0x400,
+			has_forum_view = 0x800,
+			has_forum_can_manage_topics = 0x1000,
+			has_forum_sidebar = 0x2000,
+			has_bot_to_bot_communication_mode = 0x4000,
+			has_callback_mode = 0x8000,
+		}
+	}
+
 	[TLDef(0x37148DBB)]
 	public sealed partial class Payments_GetPaymentForm : IMethod<Payments_PaymentFormBase>
 	{
@@ -15671,6 +15846,8 @@ namespace TL.Methods
 			has_attributes = 0x8,
 			for_craft = 0x10,
 			stars_only = 0x20,
+			ton_only = 0x40,
+			fragment_only = 0x80,
 		}
 	}
 
@@ -15952,6 +16129,78 @@ namespace TL.Methods
 	public sealed partial class Payments_DeleteStarGift : IMethod<bool>
 	{
 		public InputSavedStarGift stargift;
+	}
+
+	[TLDef(0x5717E709)]
+	public sealed partial class Payments_WithdrawStarsRevenueToWallet : IMethod<bool>
+	{
+		public Flags flags;
+		public InputPeer peer;
+		[IfFlag(1)] public long amount;
+		public byte[] tmp_password;
+
+		[Flags] public enum Flags : uint
+		{
+			ton = 0x1,
+			has_amount = 0x2,
+		}
+	}
+
+	[TLDef(0x5C76A369)]
+	public sealed partial class Payments_BuyStarGiftOnchain : IMethod<Payments_StarGiftOnchainSalePayloadBase>
+	{
+		public Flags flags;
+		public string slug;
+		public long expected_amount;
+		[IfFlag(0)] public InputPeer peer;
+		[IfFlag(1)] public TextWithEntities message;
+
+		[Flags] public enum Flags : uint
+		{
+			has_peer = 0x1,
+			has_message = 0x2,
+			show_name = 0x4,
+		}
+	}
+
+	[TLDef(0xC240E3CF)]
+	public sealed partial class Payments_UpdateStarGiftOnchainPrice : IMethod<Payments_StarGiftOnchainSalePayloadBase>
+	{
+		public string slug;
+		public long amount;
+	}
+
+	[TLDef(0xA24F493A)]
+	public sealed partial class Payments_CancelStarGiftOnchainSale : IMethod<Payments_StarGiftOnchainSalePayloadBase>
+	{
+		public string slug;
+	}
+
+	[TLDef(0xB57D903E)]
+	public sealed partial class Payments_SendStarGiftOnchainOffer : IMethod<Payments_StarGiftOnchainOfferTx>
+	{
+		public string slug;
+		public long amount;
+		public int duration;
+		public long random_id;
+	}
+
+	[TLDef(0xFBBA9EDE)]
+	public sealed partial class Payments_AcceptStarGiftOnchainOffer : IMethod<Payments_StarGiftOnchainOfferTx>
+	{
+		public int offer_msg_id;
+	}
+
+	[TLDef(0x5A1186A6)]
+	public sealed partial class Payments_DeclineStarGiftOnchainOffer : IMethod<UpdatesBase>
+	{
+		public int offer_msg_id;
+	}
+
+	[TLDef(0x1C12BABC)]
+	public sealed partial class Payments_CancelStarGiftOnchainOffer : IMethod<Payments_StarGiftOnchainOfferTx>
+	{
+		public int offer_msg_id;
 	}
 
 	[TLDef(0x9021AB67)]
@@ -17219,6 +17468,19 @@ namespace TL.Methods
 	{
 		public InputAiComposeTone tone;
 		public int num;
+	}
+
+	[TLDef(0x5D9939C0)]
+	public sealed partial class Aicompose_SetChatStyle : IMethod<bool>
+	{
+		public Flags flags;
+		public InputPeer peer;
+		[IfFlag(0)] public InputAiComposeStyle style;
+
+		[Flags] public enum Flags : uint
+		{
+			has_style = 0x1,
+		}
 	}
 
 	[TLDef(0xA63859EC)]
