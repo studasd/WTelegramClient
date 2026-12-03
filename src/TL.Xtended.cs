@@ -788,6 +788,7 @@ namespace TL
 
 	partial class ForumTopicBase		{ public virtual string Title => null; }
 	partial class ForumTopic			{ public override string Title => title; }
+	partial class TextWithEntities		{ public static implicit operator TextWithEntities((string text, MessageEntity[] entities) t) => new() { text = t.text, entities = t.entities }; }
 
 	partial class RequestedPeer			{ public abstract long ID { get; } }
 	partial class RequestedPeerUser		{ public override long ID => user_id; }

@@ -136,7 +136,6 @@ Here are some advices from [another similar library](https://github.com/gotd/td/
 2. Use regular bots instead of userbots whenever possible.
 3. If you still want to automate things with a user, use it passively (i.e. receive more than sending).
 4. When using it with a user:
-   * Do not use QR code login, this will result in permaban.
    * Do it with extreme care.
    * Do not use VoIP numbers.
    * Do not abuse, spam or use it for other suspicious activities.
@@ -314,7 +313,7 @@ So you can either:
     - Build your code in RELEASE mode
     - Modify your config callback to reply to "server_address" with the IP address of Telegram production servers (as found on your API development tools)
 
-2) Did you call `Login` or `LoginUserIfNeeded` succesfully?  
+2) Did you call `Login` or `LoginUserIfNeeded` successfully?  
 If you don't complete authentication as a user (or bot), you have access to a very limited subset of Telegram APIs.  
 Make sure your calls succeed and don't throw an exception.
 
